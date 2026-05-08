@@ -6,6 +6,10 @@ const String oneSignalAppId = '9453b418-5e08-4eae-adc4-72f41b44f5c0';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Debug logs (VERY useful for client recording)
+  OneSignal.Debug.setLogLevel(OSLogLevel.verbose);
+
+  // Initialize OneSignal
   await OneSignal.initialize(oneSignalAppId);
 
   runApp(const MyApp());
@@ -16,105 +20,73 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'OneSignal Demo',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
-      home: const MyHomePage(),
+    return const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Home(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key});
+class Home extends StatefulWidget {
+  const Home({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<Home> createState() => _HomeState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  final TextEditingController _nameController = TextEditingController();
+class _HomeState extends State<Home> {
+  final TextEditingController nameController = TextEditingController();
 
-  String _firstName = '';
-  String _statusMessage = 'Enter your first name and enable notifications.';
-  bool _notificationsEnabled = false;
+  String firstName = '';
+  String status = 'Enter name and test IAM + push';
 
   @override
   void initState() {
     super.initState();
-    _configureOneSignal();
-  }
 
-  Future<void> _configureOneSignal() async {
-    // 🔔 Push handlers
+    // Show notifications when app is open
     OneSignal.Notifications.addForegroundWillDisplayListener((event) {
       event.notification.display();
     });
 
-    OneSignal.Notifications.addClickListener((event) {
-      final title = event.notification.title ?? 'Notification';
-
+    // Listen for IAM clicks (useful for your recording)
+    OneSignal.InAppMessages.addClickListener((event) {
       setState(() {
-        _statusMessage = 'Opened: $title';
+        status = "IAM Clicked → requesting permission...";
       });
-    });
-
-    // 🧠 IMPORTANT: In-App Message click listener (NEW requirement)
-    OneSignal.InAppMessages.addClickListener((event) async {
-      setState(() {
-        _statusMessage = 'In-App Message Clicked → Requesting permission...';
-      });
-
-      // 👉 Soft push permission prompt (CLIENT REQUIREMENT)
-      final accepted =
-          await OneSignal.Notifications.requestPermission(true);
-
-      setState(() {
-        _notificationsEnabled = accepted;
-        _statusMessage = accepted
-            ? 'Push permission granted via IAM flow.'
-            : 'Push permission denied.';
-      });
-    });
-
-    // 🔐 Check permission
-    final permission = await OneSignal.Notifications.permission;
-
-    setState(() {
-      _notificationsEnabled = permission;
     });
   }
 
-  Future<void> _saveName() async {
-    final name = _nameController.text.trim();
+  /// ✅ Save user + trigger IAM + add tag
+  void saveUser() {
+    final name = nameController.text.trim();
 
     if (name.isEmpty) {
-      setState(() {
-        _statusMessage = 'Please enter your first name.';
-      });
+      setState(() => status = "Please enter a name");
       return;
     }
 
-    // ✅ Personalization
-    OneSignal.User.addTagWithKey('first_name', name);
+    // 1. Save tag (for push personalization)
+    OneSignal.User.addTagWithKey("first_name", name);
+
+    // 2. IMPORTANT: THIS triggers IAM instantly (fix for your issue)
+    OneSignal.InAppMessages.addTrigger("first_name", name);
 
     setState(() {
-      _firstName = name;
-      _statusMessage = 'Name saved & tag sent to OneSignal.';
+      firstName = name;
+      status = "User saved + IAM triggered for: $name";
     });
   }
 
-  Future<void> _requestNotificationPermission() async {
-    final accepted =
+  /// ✅ IAM Soft Push Permission Flow
+  Future<void> enableNotifications() async {
+    final granted =
         await OneSignal.Notifications.requestPermission(true);
 
     setState(() {
-      _notificationsEnabled = accepted;
-      _statusMessage = accepted
-          ? 'Notification permission granted.'
-          : 'Notification permission denied.';
+      status = granted
+          ? "Push permission granted"
+          : "Push permission denied";
     });
   }
 
@@ -122,74 +94,69 @@ class _MyHomePageState extends State<MyHomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('OneSignal Setup Demo'),
-        backgroundColor: Theme.of(context).colorScheme.primary,
+        title: const Text("OneSignal IAM Demo"),
       ),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              _firstName.isEmpty ? 'Hello!' : 'Hello, $_firstName!',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 8),
 
+            // Greeting (PERSONALIZATION DEMO)
             Text(
-              _notificationsEnabled
-                  ? 'Notifications are enabled.'
-                  : 'Notifications are NOT enabled yet.',
+              firstName.isEmpty
+                  ? "Hi there 👋"
+                  : "Hi $firstName 👋",
+              style: const TextStyle(fontSize: 22),
             ),
 
             const SizedBox(height: 20),
 
+            // Input
             TextField(
-              controller: _nameController,
+              controller: nameController,
               decoration: const InputDecoration(
-                labelText: 'First name',
+                labelText: "First Name",
                 border: OutlineInputBorder(),
               ),
             ),
 
             const SizedBox(height: 12),
 
+            // Save + trigger IAM
             ElevatedButton(
-              onPressed: _saveName,
-              child: const Text('Save name & send tag'),
+              onPressed: saveUser,
+              child: const Text("Save Name (Trigger IAM)"),
             ),
 
             const SizedBox(height: 12),
 
+            // Push permission (IAM flow requirement)
             ElevatedButton(
-              onPressed: _requestNotificationPermission,
-              child: const Text('Enable notifications'),
+              onPressed: enableNotifications,
+              child: const Text("Enable Notifications (IAM Flow)"),
             ),
 
             const SizedBox(height: 20),
 
             Text(
-              _statusMessage,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+              status,
+              style: const TextStyle(color: Colors.black87),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
 
             const Text(
-              'IAM (In-App Message) is used as a soft prompt to request push permission when user interacts with it.',
+              "Flow:\n"
+              "1. Enter name\n"
+              "2. IAM triggers instantly\n"
+              "3. Click IAM → request push permission\n"
+              "4. Send push from dashboard using tag first_name",
               style: TextStyle(fontSize: 12),
             ),
           ],
         ),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    super.dispose();
   }
 }
