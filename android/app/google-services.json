@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "519733361158",
+    "project_id": "testing-ded56",
+    "storage_bucket": "testing-ded56.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:519733361158:android:b01ac6fb6f2d2711bfe187",
+        "android_client_info": {
+          "package_name": "com.example.onesignal_test"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBZBcq4g-P0ffjcSU85SYG4EFndBxhO_PQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
