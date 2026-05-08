@@ -5,13 +5,7 @@ const String oneSignalAppId = '9453b418-5e08-4eae-adc4-72f41b44f5c0';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Debug logs (VERY useful for client recording)
-  OneSignal.Debug.setLogLevel(OSLogLevel.verbose);
-
-  // Initialize OneSignal
-  await OneSignal.initialize(oneSignalAppId);
-
+  OneSignal.initialize(oneSignalAppId);
   runApp(const MyApp());
 }
 
@@ -38,121 +32,132 @@ class _HomeState extends State<Home> {
   final TextEditingController nameController = TextEditingController();
 
   String firstName = '';
-  String status = 'Enter name and test IAM + push';
+  String status = 'Start by entering your name 👇';
 
   @override
   void initState() {
     super.initState();
 
-    // Show notifications when app is open
     OneSignal.Notifications.addForegroundWillDisplayListener((event) {
       event.notification.display();
     });
-
-    // Listen for IAM clicks (useful for your recording)
-    OneSignal.InAppMessages.addClickListener((event) {
-      setState(() {
-        status = "IAM Clicked → requesting permission...";
-      });
-    });
   }
 
-  /// ✅ Save user + trigger IAM + add tag
   void saveUser() {
     final name = nameController.text.trim();
 
     if (name.isEmpty) {
-      setState(() => status = "Please enter a name");
+      setState(() => status = "Please enter your name");
       return;
     }
 
-    // 1. Save tag (for push personalization)
     OneSignal.User.addTagWithKey("first_name", name);
-
-    // 2. IMPORTANT: THIS triggers IAM instantly (fix for your issue)
     OneSignal.InAppMessages.addTrigger("first_name", name);
 
     setState(() {
       firstName = name;
-      status = "User saved + IAM triggered for: $name";
+      status = "Welcome $name 👋";
     });
   }
 
-  /// ✅ IAM Soft Push Permission Flow
   Future<void> enableNotifications() async {
     final granted =
         await OneSignal.Notifications.requestPermission(true);
 
     setState(() {
       status = granted
-          ? "Push permission granted"
-          : "Push permission denied";
+          ? "Notifications enabled 🎉"
+          : "Permission denied";
     });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF6F7FB),
       appBar: AppBar(
-        title: const Text("OneSignal IAM Demo"),
+        title: const Text("OneSignal Demo"),
+        centerTitle: true,
       ),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
 
-            // Greeting (PERSONALIZATION DEMO)
-            Text(
-              firstName.isEmpty
-                  ? "Hi there 👋"
-                  : "Hi $firstName 👋",
-              style: const TextStyle(fontSize: 22),
+            const SizedBox(height: 20),
+
+            // Greeting Card
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 10,
+                  )
+                ],
+              ),
+              child: Text(
+                firstName.isEmpty
+                    ? "Hi there 👋"
+                    : "Hi $firstName 👋",
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 25),
 
             // Input
             TextField(
               controller: nameController,
-              decoration: const InputDecoration(
-                labelText: "First Name",
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: "Enter your name",
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 15),
 
-            // Save + trigger IAM
-            ElevatedButton(
-              onPressed: saveUser,
-              child: const Text("Save Name (Trigger IAM)"),
+            // Save Button
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: saveUser,
+                child: const Text("Save & Trigger IAM"),
+              ),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
 
-            // Push permission (IAM flow requirement)
-            ElevatedButton(
-              onPressed: enableNotifications,
-              child: const Text("Enable Notifications (IAM Flow)"),
+            // Push Button
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.green,
+                ),
+                onPressed: enableNotifications,
+                child: const Text("Enable Notifications"),
+              ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 25),
 
+            // Status
             Text(
               status,
-              style: const TextStyle(color: Colors.black87),
-            ),
-
-            const SizedBox(height: 20),
-
-            const Text(
-              "Flow:\n"
-              "1. Enter name\n"
-              "2. IAM triggers instantly\n"
-              "3. Click IAM → request push permission\n"
-              "4. Send push from dashboard using tag first_name",
-              style: TextStyle(fontSize: 12),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 14),
             ),
           ],
         ),
