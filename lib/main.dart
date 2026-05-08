@@ -3,10 +3,15 @@ import 'package:onesignal_flutter/onesignal_flutter.dart';
 
 const String oneSignalAppId = '9453b418-5e08-4eae-adc4-72f41b44f5c0';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  OneSignal.initialize(oneSignalAppId);
   runApp(const MyApp());
+  _initializeOneSignal();
+}
+
+Future<void> _initializeOneSignal() async {
+  OneSignal.Debug.setLogLevel(OSLogLevel.verbose);
+  await OneSignal.initialize(oneSignalAppId);
 }
 
 class MyApp extends StatelessWidget {
@@ -14,9 +19,17 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: Home(),
+      theme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFF6F7FB),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF1F8FEB),
+          foregroundColor: Colors.white,
+        ),
+      ),
+      home: const Home(),
     );
   }
 }
@@ -86,7 +99,6 @@ class _HomeState extends State<Home> {
 
             const SizedBox(height: 20),
 
-            // Greeting Card
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
@@ -113,7 +125,6 @@ class _HomeState extends State<Home> {
 
             const SizedBox(height: 25),
 
-            // Input
             TextField(
               controller: nameController,
               decoration: InputDecoration(
@@ -128,7 +139,6 @@ class _HomeState extends State<Home> {
 
             const SizedBox(height: 15),
 
-            // Save Button
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
@@ -139,7 +149,6 @@ class _HomeState extends State<Home> {
 
             const SizedBox(height: 10),
 
-            // Push Button
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
@@ -153,7 +162,6 @@ class _HomeState extends State<Home> {
 
             const SizedBox(height: 25),
 
-            // Status
             Text(
               status,
               textAlign: TextAlign.center,

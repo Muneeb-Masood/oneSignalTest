@@ -22,6 +22,10 @@
             android:name="onesignal_app_id"
             android:value="9453b418-5e08-4eae-adc4-72f41b44f5c0" />
 
+        <meta-data
+            android:name="com.onesignal.NotificationIcon"
+            android:resource="@mipmap/ic_launcher" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
